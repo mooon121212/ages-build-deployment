@@ -580,24 +580,25 @@
             {
                 text: "كم فرع لمدارس التعلم؟",
                 options: ["فرع واحد", "فرعين"],
-                ans: 1,
+                correctText: "فرعين",
                 note: "الإجابة الصحيحة: فرعين"
             },
             {
                 text: "ما اسم المعرض الذي تزوره في مدارس التعلم؟",
                 options: ["INNOVAVERSE", "ATOM"],
-                ans: 0,
+                correctText: "INNOVAVERSE",
                 note: "الإجابة الصحيحة: INNOVAVERSE"
             },
             {
                 text: "ما هما البرنامجان اللذان تغطيهما مدارس أكاديمية التعلم في الخبر؟",
                 options: ["وطني ودولي", "دولي فقط"],
-                ans: 0,
+                correctText: "وطني ودولي",
                 note: "الإجابة الصحيحة: وطني ودولي"
             }
         ];
 
         let deck = [];
+        let roundOptions = { p1: [], p2: [] };
         let idx = 0;
         let s1 = 0;
         let s2 = 0;
@@ -670,6 +671,24 @@
             document.getElementById(id).classList.add('active');
         }
 
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function getDifferentOrdersForPlayers(options) {
+            const p1Order = shuffleArray(options);
+            let p2Order = shuffleArray(options);
+            if (options.length > 1 && p1Order[0] === p2Order[0]) {
+                p2Order = [...options].reverse();
+            }
+            return { p1: p1Order, p2: p2Order };
+        }
+
         function beginCountdown() {
             ensureAudio();
             n1 = document.getElementById('p1-name-input').value.trim() || "اللاعب الأول";
@@ -709,13 +728,15 @@
             locked = false;
             setPadsDisabled(false);
             const item = deck[idx];
+            roundOptions = getDifferentOrdersForPlayers(item.options);
+
             document.getElementById('round-label').textContent = `الجولة ${idx + 1} / ${deck.length}`;
             document.getElementById('prompt-text').textContent = item.text;
 
-            document.getElementById('p1-opt-0').textContent = item.options[0];
-            document.getElementById('p1-opt-1').textContent = item.options[1];
-            document.getElementById('p2-opt-0').textContent = item.options[0];
-            document.getElementById('p2-opt-1').textContent = item.options[1];
+            document.getElementById('p1-opt-0').textContent = roundOptions.p1[0];
+            document.getElementById('p1-opt-1').textContent = roundOptions.p1[1];
+            document.getElementById('p2-opt-0').textContent = roundOptions.p2[0];
+            document.getElementById('p2-opt-1').textContent = roundOptions.p2[1];
 
             document.getElementById('status-msg').textContent = "الأسرع في اختيار الإجابة الصحيحة يكسب 10 نقاط";
             document.getElementById('status-msg').style.color = "#fde047";
@@ -747,10 +768,11 @@
             setPadsDisabled(true);
 
             const item = deck[idx];
+            const chosenText = (player === 1) ? roundOptions.p1[choiceIdx] : roundOptions.p2[choiceIdx];
             const pName = (player === 1) ? n1 : n2;
             const msg = document.getElementById('status-msg');
 
-            if (choiceIdx === item.ans) {
+            if (chosenText === item.correctText) {
                 playFx(880, 'sine', 0.25, 0.16);
                 if (player === 1) s1 += 10;
                 else s2 += 10;
