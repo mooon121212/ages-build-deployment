@@ -576,18 +576,13 @@
     </main>
 
     <script>
-        const challenges = [
+        // الأسئلة الثابتة الخاصة بالمدرسة (تظهر لكل الزوار في المراكز 1، 3، 5)
+        const fixedSchoolQuestions = [
             {
                 text: "كم فرع لمدارس التعلم؟",
                 options: ["فرع واحد", "فرعين"],
                 correctText: "فرعين",
                 note: "الإجابة الصحيحة: فرعين"
-            },
-            {
-                text: "استشعار اتجاه الرياح وحركة الأمواج لدى الطيور البحرية لتحديد المسار دون بوصلة؟",
-                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
-                correctText: "ذكاء طبيعي",
-                note: "إلهام وملاحة طبيعية"
             },
             {
                 text: "ما اسم المعرض الذي تزوره في مدارس التعلم؟",
@@ -596,25 +591,72 @@
                 note: "الإجابة الصحيحة: INNOVAVERSE"
             },
             {
+                text: "ما هما البرنامجان اللذان تغطيهما مدارس أكاديمية التعلم في الخبر؟",
+                options: ["وطني ودولي", "دولي فقط"],
+                correctText: "وطني ودولي",
+                note: "الإجابة الصحيحة: وطني ودولي"
+            }
+        ];
+
+        // بنك الأسئلة العلمية المتغيرة (يُختار منها 3 أسئلة جديدة في كل تحدٍ)
+        const sciencePool = [
+            {
+                text: "استشعار اتجاه الرياح وحركة الأمواج لدى الطيور البحرية لتحديد المسار دون بوصلة؟",
+                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
+                correctText: "ذكاء طبيعي",
+                note: "إلهام وملاحة طبيعية"
+            },
+            {
                 text: "اكتشاف شذوذ دقيق في إشارات القلب أو الصور الطبية ومقارنته بملايين الحالات خلال ثوانٍ؟",
                 options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
                 correctText: "ذكاء اصطناعي",
                 note: "تحليل بيانات بالذكاء الاصطناعي"
             },
             {
-                text: "ما هما البرنامجان اللذان تغطيهما مدارس أكاديمية التعلم في الخبر؟",
-                options: ["وطني ودولي", "دولي فقط"],
-                correctText: "وطني ودولي",
-                note: "الإجابة الصحيحة: وطني ودولي"
-            },
-            {
                 text: "قدرة الدماغ البشري على ربط ذكريات الطفولة بموقف عاطفي مفاجئ وتكوين معنى جديد؟",
                 options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
                 correctText: "ذكاء طبيعي",
                 note: "إدراك وذاكرة إنسانية"
+            },
+            {
+                text: "توليد خطط دراسية أو مسودات برمجية فورية بعد تحليل أنماط من ملايين النصوص؟",
+                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
+                correctText: "ذكاء اصطناعي",
+                note: "توليد لغوي بالذكاء الاصطناعي"
+            },
+            {
+                text: "تكيّف حدقة العين البشرية تلقائياً مع تغيّر الإضاءة المفاجئ في لحظات؟",
+                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
+                correctText: "ذكاء طبيعي",
+                note: "استجابة عصبية طبيعية"
+            },
+            {
+                text: "تنبؤ أنظمة الطقس بمسار العواصف عبر محاكاة مليارات المتغيرات الجوية؟",
+                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
+                correctText: "ذكاء اصطناعي",
+                note: "نمذجة وتنبؤ بالذكاء الاصطناعي"
+            },
+            {
+                text: "بناء مستعمرات النمل شبكات نقل وممرات تتكيف مع انسداد الطريق؟",
+                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
+                correctText: "ذكاء طبيعي",
+                note: "ذكاء جماعي في الطبيعة"
+            },
+            {
+                text: "تمييز الأصوات البشرية وعزل الضجيج في مكالمة مزدحمة عبر شبكة عصبية؟",
+                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
+                correctText: "ذكاء اصطناعي",
+                note: "معالجة صوت بالذكاء الاصطناعي"
+            },
+            {
+                text: "الشعور بالتعاطف ومراعاة مشاعر الآخرين عند اتخاذ قرار إنساني؟",
+                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
+                correctText: "ذكاء طبيعي",
+                note: "ذكاء وجداني بشري"
             }
         ];
 
+        let lastScienceIds = new Set();
         let deck = [];
         let roundOptions = { p1: [], p2: [] };
         let idx = 0;
@@ -655,7 +697,6 @@
             osc.stop(ctx.currentTime + dur);
         }
 
-        // موسيقى تأطيرية حماسية لواجهة التحدي (نبض إيقاعي + لحن تصاعدي بدون كلام)
         const lobbyLead = [293.66, 369.99, 440, 587.33, 440, 523.25, 659.25, 587.33];
         const lobbyBass = [146.83, 146.83, 196.00, 196.00, 220.00, 220.00, 164.81, 220.00];
         let lobbyStep = 0;
@@ -663,15 +704,10 @@
         function playLobbyPulse() {
             if (!audioOn || !ctx || ctx.state !== 'running') return;
             const step = lobbyStep % lobbyLead.length;
-            const leadFreq = lobbyLead[step];
-            const bassFreq = lobbyBass[step];
-
-            // نبضة إيقاعية خفيفة
-            playFx(bassFreq, 'triangle', 0.22, 0.055);
-            // لحن التحدي
-            playFx(leadFreq, 'sawtooth', 0.19, 0.024);
+            playFx(lobbyBass[step], 'triangle', 0.22, 0.055);
+            playFx(lobbyLead[step], 'sawtooth', 0.19, 0.024);
             if (step % 2 === 0) {
-                playFx(leadFreq * 1.5, 'sine', 0.12, 0.02);
+                playFx(lobbyLead[step] * 1.5, 'sine', 0.12, 0.02);
             }
             lobbyStep++;
         }
@@ -761,6 +797,27 @@
             return copy;
         }
 
+        function buildDeck() {
+            const indexed = sciencePool.map((q, i) => ({ ...q, _id: i }));
+            let candidates = indexed.filter(q => !lastScienceIds.has(q._id));
+            if (candidates.length < 3) {
+                lastScienceIds.clear();
+                candidates = indexed;
+            }
+
+            const pickedScience = shuffleArray(candidates).slice(0, 3);
+            lastScienceIds = new Set(pickedScience.map(q => q._id));
+
+            return [
+                fixedSchoolQuestions[0],
+                pickedScience[0],
+                fixedSchoolQuestions[1],
+                pickedScience[1],
+                fixedSchoolQuestions[2],
+                pickedScience[2]
+            ];
+        }
+
         function getDifferentOrdersForPlayers(options) {
             const p1Order = shuffleArray(options);
             let p2Order = shuffleArray(options);
@@ -778,7 +835,7 @@
             s1 = 0;
             s2 = 0;
             idx = 0;
-            deck = [...challenges];
+            deck = buildDeck();
 
             document.getElementById('hud-p1').textContent = n1;
             document.getElementById('hud-p2').textContent = n2;
@@ -913,6 +970,8 @@
 
         function restartChallenge() {
             playFx(520, 'sine', 0.15, 0.12);
+            document.getElementById('p1-name-input').value = "اللاعب الأول";
+            document.getElementById('p2-name-input').value = "اللاعب الثاني";
             showScreen('start-screen');
         }
 
