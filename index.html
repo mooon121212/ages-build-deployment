@@ -137,6 +137,13 @@
             letter-spacing: 1.5px;
         }
 
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
         .sound-btn {
             background: rgba(255, 255, 255, 0.1);
             border: 1px solid var(--border);
@@ -245,14 +252,21 @@
 
         .name-field {
             width: 100%;
-            padding: 14px;
+            padding: 16px;
             border-radius: 14px;
             border: 1px solid rgba(255, 255, 255, 0.25);
-            background: rgba(9, 4, 26, 0.8);
+            background: rgba(9, 4, 26, 0.85);
             color: #fff;
-            font-size: 1.15rem;
+            font-size: 1.25rem;
+            font-weight: 700;
             text-align: center;
             outline: none;
+            user-select: text;
+        }
+
+        .name-field:focus {
+            border-color: var(--cyan);
+            box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.2);
         }
 
         .primary-btn {
@@ -382,6 +396,10 @@
             border-color: rgba(255, 112, 67, 0.5);
         }
 
+        .pad-box.locked-player {
+            opacity: 0.72;
+        }
+
         .pad-label {
             text-align: center;
             font-weight: 800;
@@ -391,6 +409,14 @@
 
         .pad-box.p2 .pad-label {
             color: var(--coral);
+        }
+
+        .player-state {
+            text-align: center;
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: #cbd5e1;
+            min-height: 24px;
         }
 
         .ans-btn {
@@ -483,7 +509,10 @@
             </div>
         </div>
 
-        <button class="sound-btn" id="sound-btn" onclick="toggleAudio()">🎵 الموسيقى والأصوات: تشغيل</button>
+        <div class="header-controls">
+            <div class="sound-btn" id="session-badge">تحدي #1</div>
+            <button class="sound-btn" id="sound-btn" onclick="toggleAudio()">🎵 الموسيقى والأصوات: تشغيل</button>
+        </div>
     </header>
 
     <main>
@@ -499,17 +528,17 @@
             <h1 class="hero-title">تحدي بوابة INNOVAVERSE</h1>
             <div class="hero-tagline">EXPLORE . CREATE . INNOVATE</div>
             <p class="hero-desc">
-                مواجهة سريعة بين شخصين مباشرة على شاشة اللمس قبل دخول المعرض؛ اختبروا معلوماتكم عن <strong>مدارس أكاديمية التعلّم</strong> والفرق بين <strong>الذكاء الطبيعي</strong> و<strong>الذكاء الاصطناعي</strong>.
+                مواجهة مباشرة على شاشة اللمس؛ كل لاعب يختار إجابته بحرية دون تقييد بالأسرع، مع أسئلة ثابتة عن <strong>مدارس أكاديمية التعلّم</strong> وأسئلة علمية تتجدد في كل تحدٍ.
             </p>
 
             <div class="players-grid">
                 <div class="player-setup-box p1">
                     <h3>اللاعب الأول</h3>
-                    <input type="text" id="p1-name-input" class="name-field" placeholder="اكتب اسم اللاعب الأول" value="اللاعب الأول">
+                    <input type="text" id="p1-name-input" class="name-field" data-default="اللاعب الأول" value="اللاعب الأول" autocomplete="off">
                 </div>
                 <div class="player-setup-box p2">
                     <h3>اللاعب الثاني</h3>
-                    <input type="text" id="p2-name-input" class="name-field" placeholder="اكتب اسم اللاعب الثاني" value="اللاعب الثاني">
+                    <input type="text" id="p2-name-input" class="name-field" data-default="اللاعب الثاني" value="اللاعب الثاني" autocomplete="off">
                 </div>
             </div>
 
@@ -540,18 +569,20 @@
 
             <div class="prompt-box">
                 <div class="prompt-title" id="prompt-text">جاري التحميل...</div>
-                <div class="status-msg" id="status-msg">الأسرع في اختيار الإجابة الصحيحة يكسب 10 نقاط</div>
+                <div class="status-msg" id="status-msg">كل لاعب يختار إجابته براحته (10 نقاط للإجابة الصحيحة)</div>
             </div>
 
             <div class="pads-grid">
-                <div class="pad-box p1">
+                <div class="pad-box p1" id="pad-box-1">
                     <div class="pad-label" id="pad-label-1">منطقة اللاعب الأول</div>
+                    <div class="player-state" id="state-p1">بانتظار الاختيار</div>
                     <button class="ans-btn opt-a" id="p1-opt-0" onclick="handleChoice(1, 0)">خيار 1</button>
                     <button class="ans-btn opt-b" id="p1-opt-1" onclick="handleChoice(1, 1)">خيار 2</button>
                 </div>
 
-                <div class="pad-box p2">
+                <div class="pad-box p2" id="pad-box-2">
                     <div class="pad-label" id="pad-label-2">منطقة اللاعب الثاني</div>
+                    <div class="player-state" id="state-p2">بانتظار الاختيار</div>
                     <button class="ans-btn opt-a" id="p2-opt-0" onclick="handleChoice(2, 0)">خيار 1</button>
                     <button class="ans-btn opt-b" id="p2-opt-1" onclick="handleChoice(2, 1)">خيار 2</button>
                 </div>
@@ -576,7 +607,6 @@
     </main>
 
     <script>
-        // الأسئلة الثابتة الخاصة بالمدرسة (تظهر لكل الزوار في المراكز 1، 3، 5)
         const fixedSchoolQuestions = [
             {
                 text: "كم فرع لمدارس التعلم؟",
@@ -598,78 +628,55 @@
             }
         ];
 
-        // بنك الأسئلة العلمية المتغيرة (يُختار منها 3 أسئلة جديدة في كل تحدٍ)
         const sciencePool = [
-            {
-                text: "استشعار اتجاه الرياح وحركة الأمواج لدى الطيور البحرية لتحديد المسار دون بوصلة؟",
-                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
-                correctText: "ذكاء طبيعي",
-                note: "إلهام وملاحة طبيعية"
-            },
-            {
-                text: "اكتشاف شذوذ دقيق في إشارات القلب أو الصور الطبية ومقارنته بملايين الحالات خلال ثوانٍ؟",
-                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
-                correctText: "ذكاء اصطناعي",
-                note: "تحليل بيانات بالذكاء الاصطناعي"
-            },
-            {
-                text: "قدرة الدماغ البشري على ربط ذكريات الطفولة بموقف عاطفي مفاجئ وتكوين معنى جديد؟",
-                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
-                correctText: "ذكاء طبيعي",
-                note: "إدراك وذاكرة إنسانية"
-            },
-            {
-                text: "توليد خطط دراسية أو مسودات برمجية فورية بعد تحليل أنماط من ملايين النصوص؟",
-                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
-                correctText: "ذكاء اصطناعي",
-                note: "توليد لغوي بالذكاء الاصطناعي"
-            },
-            {
-                text: "تكيّف حدقة العين البشرية تلقائياً مع تغيّر الإضاءة المفاجئ في لحظات؟",
-                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
-                correctText: "ذكاء طبيعي",
-                note: "استجابة عصبية طبيعية"
-            },
-            {
-                text: "تنبؤ أنظمة الطقس بمسار العواصف عبر محاكاة مليارات المتغيرات الجوية؟",
-                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
-                correctText: "ذكاء اصطناعي",
-                note: "نمذجة وتنبؤ بالذكاء الاصطناعي"
-            },
-            {
-                text: "بناء مستعمرات النمل شبكات نقل وممرات تتكيف مع انسداد الطريق؟",
-                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
-                correctText: "ذكاء طبيعي",
-                note: "ذكاء جماعي في الطبيعة"
-            },
-            {
-                text: "تمييز الأصوات البشرية وعزل الضجيج في مكالمة مزدحمة عبر شبكة عصبية؟",
-                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
-                correctText: "ذكاء اصطناعي",
-                note: "معالجة صوت بالذكاء الاصطناعي"
-            },
-            {
-                text: "الشعور بالتعاطف ومراعاة مشاعر الآخرين عند اتخاذ قرار إنساني؟",
-                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
-                correctText: "ذكاء طبيعي",
-                note: "ذكاء وجداني بشري"
-            }
+            { text: "استشعار اتجاه الرياح وحركة الأمواج لدى الطيور البحرية لتحديد المسار دون بوصلة؟", options: ["ذكاء طبيعي", "ذكاء اصطناعي"], correctText: "ذكاء طبيعي", note: "ملاحة طبيعية" },
+            { text: "اكتشاف شذوذ دقيق في إشارات القلب أو الصور الطبية ومقارنته بملايين الحالات خلال ثوانٍ؟", options: ["ذكاء طبيعي", "ذكاء اصطناعي"], correctText: "ذكاء اصطناعي", note: "تحليل بيانات بالذكاء الاصطناعي" },
+            { text: "قدرة الدماغ البشري على ربط ذكريات الطفولة بموقف عاطفي مفاجئ وتكوين معنى جديد؟", options: ["ذكاء طبيعي", "ذكاء اصطناعي"], correctText: "ذكاء طبيعي", note: "إدراك وذاكرة إنسانية" },
+            { text: "توليد خطط دراسية أو مسودات برمجية فورية بعد تحليل أنماط من ملايين النصوص؟", options: ["ذكاء طبيعي", "ذكاء اصطناعي"], correctText: "ذكاء اصطناعي", note: "توليد لغوي بالذكاء الاصطناعي" },
+            { text: "تكيّف حدقة العين البشرية تلقائياً مع تغيّر الإضاءة المفاجئ في لحظات؟", options: ["ذكاء طبيعي", "ذكاء اصطناعي"], correctText: "ذكاء طبيعي", note: "استجابة عصبية طبيعية" },
+            { text: "تنبؤ أنظمة الطقس بمسار العواصف عبر محاكاة مليارات المتغيرات الجوية؟", options: ["ذكاء طبيعي", "ذكاء اصطناعي"], correctText: "ذكاء اصطناعي", note: "نمذجة وتنبؤ بالذكاء الاصطناعي" },
+            { text: "بناء مستعمرات النمل شبكات نقل وممرات تتكيف مع انسداد الطريق؟", options: ["ذكاء طبيعي", "ذكاء اصطناعي"], correctText: "ذكاء طبيعي", note: "ذكاء جماعي في الطبيعة" },
+            { text: "تمييز الأصوات البشرية وعزل الضجيج في مكالمة مزدحمة عبر شبكة عصبية؟", options: ["ذكاء طبيعي", "ذكاء اصطناعي"], correctText: "ذكاء اصطناعي", note: "معالجة صوت بالذكاء الاصطناعي" },
+            { text: "الشعور بالتعاطف ومراعاة مشاعر الآخرين عند اتخاذ قرار إنساني؟", options: ["ذكاء طبيعي", "ذكاء اصطناعي"], correctText: "ذكاء طبيعي", note: "ذكاء وجداني بشري" },
+            { text: "تصميم أدوية جديدة عبر محاكاة تفاعل ملايين الجزيئات افتراضياً؟", options: ["ذكاء طبيعي", "ذكاء اصطناعي"], correctText: "ذكاء اصطناعي", note: "محاكاة علمية بالذكاء الاصطناعي" },
+            { text: "إفراز الغدد لهرمونات التوتر والاستعداد السريع عند الخطر المفاجئ؟", options: ["ذكاء طبيعي", "ذكاء اصطناعي"], correctText: "ذكاء طبيعي", note: "آلية بقاء طبيعية" },
+            { text: "ترجمة فورية للنصوص بين عشرات اللغات مع الحفاظ على السياق العام؟", options: ["ذكاء طبيعي", "ذكاء اصطناعي"], correctText: "ذكاء اصطناعي", note: "نماذج لغوية حديثة" }
         ];
 
-        let lastScienceIds = new Set();
+        const STORAGE_KEY = "innovaverse_used_science_ids_v1";
+        let usedScienceIds = loadUsedScienceIds();
+        let sessionCount = 1;
+
         let deck = [];
         let roundOptions = { p1: [], p2: [] };
+        let answered = { p1: false, p2: false };
         let idx = 0;
         let s1 = 0;
         let s2 = 0;
         let n1 = "اللاعب الأول";
         let n2 = "اللاعب الثاني";
-        let locked = false;
+        let roundAdvancing = false;
         let audioOn = true;
         let bgmTimer = null;
         let lobbyTimer = null;
         let roundTimer = null;
         let timeLeft = 100;
+
+        function loadUsedScienceIds() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return new Set(Array.isArray(parsed) ? parsed : []);
+            } catch {
+                return new Set();
+            }
+        }
+
+        function saveUsedScienceIds() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify([...usedScienceIds]));
+            } catch {}
+        }
 
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         let ctx = null;
@@ -706,9 +713,7 @@
             const step = lobbyStep % lobbyLead.length;
             playFx(lobbyBass[step], 'triangle', 0.22, 0.055);
             playFx(lobbyLead[step], 'sawtooth', 0.19, 0.024);
-            if (step % 2 === 0) {
-                playFx(lobbyLead[step] * 1.5, 'sine', 0.12, 0.02);
-            }
+            if (step % 2 === 0) playFx(lobbyLead[step] * 1.5, 'sine', 0.12, 0.02);
             lobbyStep++;
         }
 
@@ -724,10 +729,7 @@
         }
 
         function stopLobbyMusic() {
-            if (lobbyTimer) {
-                clearInterval(lobbyTimer);
-                lobbyTimer = null;
-            }
+            if (lobbyTimer) { clearInterval(lobbyTimer); lobbyTimer = null; }
         }
 
         const bgmNotes = [220, 277.18, 329.63, 440, 329.63, 277.18];
@@ -739,33 +741,20 @@
             if (!audioOn) return;
             bgmTimer = setInterval(() => {
                 if (!audioOn) return;
-                const freq = bgmNotes[noteStep % bgmNotes.length];
+                playFx(bgmNotes[noteStep % bgmNotes.length], 'sine', 0.35, 0.045);
                 noteStep++;
-                playFx(freq, 'sine', 0.35, 0.045);
             }, 420);
         }
 
         function stopBgm() {
-            if (bgmTimer) {
-                clearInterval(bgmTimer);
-                bgmTimer = null;
-            }
+            if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
         }
 
         function syncMusicToCurrentScreen() {
-            if (!audioOn) {
-                stopLobbyMusic();
-                stopBgm();
-                return;
-            }
-            if (document.getElementById('start-screen').classList.contains('active')) {
-                startLobbyMusic();
-            } else if (document.getElementById('game-screen').classList.contains('active')) {
-                startBgm();
-            } else {
-                stopLobbyMusic();
-                stopBgm();
-            }
+            if (!audioOn) { stopLobbyMusic(); stopBgm(); return; }
+            if (document.getElementById('start-screen').classList.contains('active')) startLobbyMusic();
+            else if (document.getElementById('game-screen').classList.contains('active')) startBgm();
+            else { stopLobbyMusic(); stopBgm(); }
         }
 
         function toggleAudio() {
@@ -773,13 +762,8 @@
             const btn = document.getElementById('sound-btn');
             btn.textContent = audioOn ? "🎵 الموسيقى والأصوات: تشغيل" : "🔇 الموسيقى والأصوات: كتم";
             btn.classList.toggle('off', !audioOn);
-            if (audioOn) {
-                ensureAudio();
-                syncMusicToCurrentScreen();
-            } else {
-                stopLobbyMusic();
-                stopBgm();
-            }
+            if (audioOn) { ensureAudio(); syncMusicToCurrentScreen(); }
+            else { stopLobbyMusic(); stopBgm(); }
         }
 
         function showScreen(id) {
@@ -799,22 +783,22 @@
 
         function buildDeck() {
             const indexed = sciencePool.map((q, i) => ({ ...q, _id: i }));
-            let candidates = indexed.filter(q => !lastScienceIds.has(q._id));
-            if (candidates.length < 3) {
-                lastScienceIds.clear();
-                candidates = indexed;
+            let available = indexed.filter(q => !usedScienceIds.has(q._id));
+            if (available.length < 3) {
+                usedScienceIds.clear();
+                available = indexed;
             }
-
-            const pickedScience = shuffleArray(candidates).slice(0, 3);
-            lastScienceIds = new Set(pickedScience.map(q => q._id));
+            const picked = shuffleArray(available).slice(0, 3);
+            picked.forEach(q => usedScienceIds.add(q._id));
+            saveUsedScienceIds();
 
             return [
                 fixedSchoolQuestions[0],
-                pickedScience[0],
+                picked[0],
                 fixedSchoolQuestions[1],
-                pickedScience[1],
+                picked[1],
                 fixedSchoolQuestions[2],
-                pickedScience[2]
+                picked[2]
             ];
         }
 
@@ -827,15 +811,33 @@
             return { p1: p1Order, p2: p2Order };
         }
 
+        function setupTouchNameInputs() {
+            document.querySelectorAll('.name-field').forEach(input => {
+                const def = input.dataset.default || "";
+                const clearDefault = () => {
+                    if (input.value.trim() === def) {
+                        input.value = "";
+                    }
+                };
+                input.addEventListener('pointerdown', clearDefault);
+                input.addEventListener('focus', clearDefault);
+                input.addEventListener('blur', () => {
+                    if (!input.value.trim()) input.value = def;
+                });
+            });
+        }
+
         function beginCountdown() {
             stopLobbyMusic();
             ensureAudio();
-            n1 = document.getElementById('p1-name-input').value.trim() || "اللاعب الأول";
-            n2 = document.getElementById('p2-name-input').value.trim() || "اللاعب الثاني";
-            s1 = 0;
-            s2 = 0;
-            idx = 0;
+            const p1Input = document.getElementById('p1-name-input');
+            const p2Input = document.getElementById('p2-name-input');
+            n1 = p1Input.value.trim() || p1Input.dataset.default || "اللاعب الأول";
+            n2 = p2Input.value.trim() || p2Input.dataset.default || "اللاعب الثاني";
+
+            s1 = 0; s2 = 0; idx = 0;
             deck = buildDeck();
+            document.getElementById('session-badge').textContent = `تحدي #${sessionCount}`;
 
             document.getElementById('hud-p1').textContent = n1;
             document.getElementById('hud-p2').textContent = n2;
@@ -863,9 +865,18 @@
             }, 750);
         }
 
+        function setPlayerButtonsDisabled(player, disabled) {
+            document.getElementById(`p${player}-opt-0`).disabled = disabled;
+            document.getElementById(`p${player}-opt-1`).disabled = disabled;
+            document.getElementById(`pad-box-${player}`).classList.toggle('locked-player', disabled);
+        }
+
         function loadRound() {
-            locked = false;
-            setPadsDisabled(false);
+            roundAdvancing = false;
+            answered = { p1: false, p2: false };
+            setPlayerButtonsDisabled(1, false);
+            setPlayerButtonsDisabled(2, false);
+
             const item = deck[idx];
             roundOptions = getDifferentOrdersForPlayers(item.options);
 
@@ -877,7 +888,9 @@
             document.getElementById('p2-opt-0').textContent = roundOptions.p2[0];
             document.getElementById('p2-opt-1').textContent = roundOptions.p2[1];
 
-            document.getElementById('status-msg').textContent = "الأسرع في اختيار الإجابة الصحيحة يكسب 10 نقاط";
+            document.getElementById('state-p1').textContent = "بانتظار الاختيار";
+            document.getElementById('state-p2').textContent = "بانتظار الاختيار";
+            document.getElementById('status-msg').textContent = "كل لاعب يختار إجابته براحته (10 نقاط للإجابة الصحيحة)";
             document.getElementById('status-msg').style.color = "#fde047";
 
             clearInterval(roundTimer);
@@ -885,63 +898,63 @@
             document.getElementById('timer-fill').style.width = "100%";
 
             roundTimer = setInterval(() => {
-                if (locked) return;
-                timeLeft -= 1.25;
+                if (roundAdvancing) return;
+                timeLeft -= 1.0;
                 document.getElementById('timer-fill').style.width = Math.max(0, timeLeft) + "%";
                 if (timeLeft <= 0) {
                     clearInterval(roundTimer);
-                    locked = true;
-                    setPadsDisabled(true);
-                    playFx(240, 'sawtooth', 0.25, 0.12);
-                    document.getElementById('status-msg').style.color = "#cbd5e1";
-                    document.getElementById('status-msg').textContent = `انتهى الوقت! (${item.note})`;
-                    nextAfterDelay();
+                    finishRound(item.note + " — انتهى الوقت");
                 }
             }, 100);
         }
 
         function handleChoice(player, choiceIdx) {
-            if (locked) return;
-            locked = true;
-            clearInterval(roundTimer);
-            setPadsDisabled(true);
+            if (roundAdvancing) return;
+            const key = player === 1 ? 'p1' : 'p2';
+            if (answered[key]) return;
+
+            answered[key] = true;
+            setPlayerButtonsDisabled(player, true);
 
             const item = deck[idx];
-            const chosenText = (player === 1) ? roundOptions.p1[choiceIdx] : roundOptions.p2[choiceIdx];
-            const pName = (player === 1) ? n1 : n2;
-            const msg = document.getElementById('status-msg');
+            const chosenText = player === 1 ? roundOptions.p1[choiceIdx] : roundOptions.p2[choiceIdx];
+            const stateEl = document.getElementById(`state-p${player}`);
 
             if (chosenText === item.correctText) {
-                playFx(880, 'sine', 0.25, 0.16);
+                playFx(880, 'sine', 0.2, 0.14);
                 if (player === 1) s1 += 10;
                 else s2 += 10;
-                msg.style.color = "#4ade80";
-                msg.textContent = `نقطة لـ (${pName})! ${item.note}`;
+                stateEl.textContent = "✅ تم تسجيل إجابة صحيحة (+10)";
+                stateEl.style.color = "#4ade80";
             } else {
-                playFx(190, 'sawtooth', 0.25, 0.14);
-                if (player === 1) s1 = Math.max(0, s1 - 5);
-                else s2 = Math.max(0, s2 - 5);
-                msg.style.color = "#fb7185";
-                msg.textContent = `إجابة غير موفقة لـ (${pName})! ${item.note}`;
+                playFx(220, 'sawtooth', 0.2, 0.12);
+                stateEl.textContent = "❌ تم تسجيل الإجابة";
+                stateEl.style.color = "#fb7185";
             }
 
             updateHud();
-            nextAfterDelay();
+
+            if (answered.p1 && answered.p2) {
+                clearInterval(roundTimer);
+                finishRound(item.note);
+            }
         }
 
-        function nextAfterDelay() {
+        function finishRound(summaryNote) {
+            if (roundAdvancing) return;
+            roundAdvancing = true;
+            setPlayerButtonsDisabled(1, true);
+            setPlayerButtonsDisabled(2, true);
+
+            const msg = document.getElementById('status-msg');
+            msg.style.color = "#38bdf8";
+            msg.textContent = summaryNote;
+
             setTimeout(() => {
                 idx++;
-                if (idx < deck.length) {
-                    loadRound();
-                } else {
-                    finishChallenge();
-                }
-            }, 1900);
-        }
-
-        function setPadsDisabled(disabled) {
-            document.querySelectorAll('.ans-btn').forEach(b => b.disabled = disabled);
+                if (idx < deck.length) loadRound();
+                else finishChallenge();
+            }, 1800);
         }
 
         function updateHud() {
@@ -956,13 +969,9 @@
             showScreen('end-screen');
 
             const wText = document.getElementById('winner-text');
-            if (s1 > s2) {
-                wText.textContent = `الفائز: ${n1} 🎉`;
-            } else if (s2 > s1) {
-                wText.textContent = `الفائز: ${n2} 🎉`;
-            } else {
-                wText.textContent = `تعادل بين ${n1} و ${n2} 🤝`;
-            }
+            if (s1 > s2) wText.textContent = `الفائز: ${n1} 🎉`;
+            else if (s2 > s1) wText.textContent = `الفائز: ${n2} 🎉`;
+            else wText.textContent = `تعادل بين ${n1} و ${n2} 🤝`;
 
             document.getElementById('sum-p1').textContent = `${n1}: ${s1} نقطة`;
             document.getElementById('sum-p2').textContent = `${n2}: ${s2} نقطة`;
@@ -970,12 +979,17 @@
 
         function restartChallenge() {
             playFx(520, 'sine', 0.15, 0.12);
-            document.getElementById('p1-name-input').value = "اللاعب الأول";
-            document.getElementById('p2-name-input').value = "اللاعب الثاني";
+            sessionCount++;
+            document.getElementById('session-badge').textContent = `تحدي #${sessionCount}`;
+            const p1Input = document.getElementById('p1-name-input');
+            const p2Input = document.getElementById('p2-name-input');
+            p1Input.value = p1Input.dataset.default || "اللاعب الأول";
+            p2Input.value = p2Input.dataset.default || "اللاعب الثاني";
             showScreen('start-screen');
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            setupTouchNameInputs();
             ensureAudio();
             startLobbyMusic();
             document.addEventListener('pointerdown', () => {
