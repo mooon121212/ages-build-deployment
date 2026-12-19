@@ -499,7 +499,7 @@
             <h1 class="hero-title">تحدي بوابة INNOVAVERSE</h1>
             <div class="hero-tagline">EXPLORE . CREATE . INNOVATE</div>
             <p class="hero-desc">
-                مواجهة سريعة بين شخصين مباشرة على شاشة اللمس قبل دخول المعرض؛ اختبروا معلوماتكم عن <strong>مدارس أكاديمية التعلّم</strong>.
+                مواجهة سريعة بين شخصين مباشرة على شاشة اللمس قبل دخول المعرض؛ اختبروا معلوماتكم عن <strong>مدارس أكاديمية التعلّم</strong> والفرق بين <strong>الذكاء الطبيعي</strong> و<strong>الذكاء الاصطناعي</strong>.
             </p>
 
             <div class="players-grid">
@@ -527,7 +527,7 @@
                     <span id="hud-p1" style="font-weight:800;">اللاعب الأول</span>
                     <span class="pts" id="score-p1">0</span>
                 </div>
-                <div class="round-pill" id="round-label">الجولة 1 / 3</div>
+                <div class="round-pill" id="round-label">الجولة 1 / 6</div>
                 <div class="score-card p2">
                     <span id="hud-p2" style="font-weight:800;">اللاعب الثاني</span>
                     <span class="pts" id="score-p2">0</span>
@@ -584,16 +584,34 @@
                 note: "الإجابة الصحيحة: فرعين"
             },
             {
+                text: "استشعار اتجاه الرياح وحركة الأمواج لدى الطيور البحرية لتحديد المسار دون بوصلة؟",
+                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
+                correctText: "ذكاء طبيعي",
+                note: "إلهام وملاحة طبيعية"
+            },
+            {
                 text: "ما اسم المعرض الذي تزوره في مدارس التعلم؟",
                 options: ["INNOVAVERSE", "ATOM"],
                 correctText: "INNOVAVERSE",
                 note: "الإجابة الصحيحة: INNOVAVERSE"
             },
             {
+                text: "اكتشاف شذوذ دقيق في إشارات القلب أو الصور الطبية ومقارنته بملايين الحالات خلال ثوانٍ؟",
+                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
+                correctText: "ذكاء اصطناعي",
+                note: "تحليل بيانات بالذكاء الاصطناعي"
+            },
+            {
                 text: "ما هما البرنامجان اللذان تغطيهما مدارس أكاديمية التعلم في الخبر؟",
                 options: ["وطني ودولي", "دولي فقط"],
                 correctText: "وطني ودولي",
                 note: "الإجابة الصحيحة: وطني ودولي"
+            },
+            {
+                text: "قدرة الدماغ البشري على ربط ذكريات الطفولة بموقف عاطفي مفاجئ وتكوين معنى جديد؟",
+                options: ["ذكاء طبيعي", "ذكاء اصطناعي"],
+                correctText: "ذكاء طبيعي",
+                note: "إدراك وذاكرة إنسانية"
             }
         ];
 
@@ -607,6 +625,7 @@
         let locked = false;
         let audioOn = true;
         let bgmTimer = null;
+        let lobbyTimer = null;
         let roundTimer = null;
         let timeLeft = 100;
 
@@ -615,12 +634,15 @@
 
         function ensureAudio() {
             if (!ctx) ctx = new AudioContextClass();
-            if (ctx.state === 'suspended') ctx.resume();
+            if (ctx.state === 'suspended') {
+                ctx.resume().catch(() => {});
+            }
         }
 
         function playFx(freq, type, dur, vol = 0.14) {
             if (!audioOn) return;
             ensureAudio();
+            if (!ctx || ctx.state !== 'running') return;
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = type;
@@ -633,10 +655,50 @@
             osc.stop(ctx.currentTime + dur);
         }
 
+        // موسيقى تأطيرية حماسية لواجهة التحدي (نبض إيقاعي + لحن تصاعدي بدون كلام)
+        const lobbyLead = [293.66, 369.99, 440, 587.33, 440, 523.25, 659.25, 587.33];
+        const lobbyBass = [146.83, 146.83, 196.00, 196.00, 220.00, 220.00, 164.81, 220.00];
+        let lobbyStep = 0;
+
+        function playLobbyPulse() {
+            if (!audioOn || !ctx || ctx.state !== 'running') return;
+            const step = lobbyStep % lobbyLead.length;
+            const leadFreq = lobbyLead[step];
+            const bassFreq = lobbyBass[step];
+
+            // نبضة إيقاعية خفيفة
+            playFx(bassFreq, 'triangle', 0.22, 0.055);
+            // لحن التحدي
+            playFx(leadFreq, 'sawtooth', 0.19, 0.024);
+            if (step % 2 === 0) {
+                playFx(leadFreq * 1.5, 'sine', 0.12, 0.02);
+            }
+            lobbyStep++;
+        }
+
+        function startLobbyMusic() {
+            stopLobbyMusic();
+            stopBgm();
+            if (!audioOn) return;
+            playLobbyPulse();
+            lobbyTimer = setInterval(() => {
+                if (!audioOn || !document.getElementById('start-screen').classList.contains('active')) return;
+                playLobbyPulse();
+            }, 340);
+        }
+
+        function stopLobbyMusic() {
+            if (lobbyTimer) {
+                clearInterval(lobbyTimer);
+                lobbyTimer = null;
+            }
+        }
+
         const bgmNotes = [220, 277.18, 329.63, 440, 329.63, 277.18];
         let noteStep = 0;
 
         function startBgm() {
+            stopLobbyMusic();
             stopBgm();
             if (!audioOn) return;
             bgmTimer = setInterval(() => {
@@ -654,21 +716,40 @@
             }
         }
 
+        function syncMusicToCurrentScreen() {
+            if (!audioOn) {
+                stopLobbyMusic();
+                stopBgm();
+                return;
+            }
+            if (document.getElementById('start-screen').classList.contains('active')) {
+                startLobbyMusic();
+            } else if (document.getElementById('game-screen').classList.contains('active')) {
+                startBgm();
+            } else {
+                stopLobbyMusic();
+                stopBgm();
+            }
+        }
+
         function toggleAudio() {
             audioOn = !audioOn;
             const btn = document.getElementById('sound-btn');
             btn.textContent = audioOn ? "🎵 الموسيقى والأصوات: تشغيل" : "🔇 الموسيقى والأصوات: كتم";
             btn.classList.toggle('off', !audioOn);
-            if (!audioOn) {
+            if (audioOn) {
+                ensureAudio();
+                syncMusicToCurrentScreen();
+            } else {
+                stopLobbyMusic();
                 stopBgm();
-            } else if (document.getElementById('game-screen').classList.contains('active')) {
-                startBgm();
             }
         }
 
         function showScreen(id) {
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById(id).classList.add('active');
+            syncMusicToCurrentScreen();
         }
 
         function shuffleArray(arr) {
@@ -690,6 +771,7 @@
         }
 
         function beginCountdown() {
+            stopLobbyMusic();
             ensureAudio();
             n1 = document.getElementById('p1-name-input').value.trim() || "اللاعب الأول";
             n2 = document.getElementById('p2-name-input').value.trim() || "اللاعب الثاني";
@@ -812,6 +894,7 @@
 
         function finishChallenge() {
             stopBgm();
+            stopLobbyMusic();
             playFx(987.77, 'triangle', 0.45, 0.18);
             showScreen('end-screen');
 
@@ -832,6 +915,16 @@
             playFx(520, 'sine', 0.15, 0.12);
             showScreen('start-screen');
         }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            ensureAudio();
+            startLobbyMusic();
+            document.addEventListener('pointerdown', () => {
+                if (!audioOn) return;
+                ensureAudio();
+                syncMusicToCurrentScreen();
+            }, { once: true });
+        });
     </script>
 </body>
 </html>
