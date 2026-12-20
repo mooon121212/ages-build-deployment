@@ -390,6 +390,7 @@
             display: flex;
             flex-direction: column;
             gap: 14px;
+            transition: opacity 0.2s;
         }
 
         .pad-box.p2 {
@@ -397,7 +398,7 @@
         }
 
         .pad-box.locked-player {
-            opacity: 0.72;
+            opacity: 0.65;
         }
 
         .pad-label {
@@ -426,7 +427,7 @@
             font-size: 1.35rem;
             font-weight: 900;
             cursor: pointer;
-            transition: transform 0.12s;
+            transition: transform 0.12s, box-shadow 0.15s;
             color: #fff;
         }
 
@@ -437,6 +438,10 @@
         .ans-btn.opt-b {
             background: linear-gradient(135deg, #0284c7, var(--cyan));
             color: #09041c;
+        }
+
+        .ans-btn.selected {
+            box-shadow: 0 0 0 4px #fde047;
         }
 
         .ans-btn:active {
@@ -528,7 +533,7 @@
             <h1 class="hero-title">تحدي بوابة INNOVAVERSE</h1>
             <div class="hero-tagline">EXPLORE . CREATE . INNOVATE</div>
             <p class="hero-desc">
-                مواجهة مباشرة على شاشة اللمس؛ كل لاعب يختار إجابته بحرية دون تقييد بالأسرع، مع أسئلة ثابتة عن <strong>مدارس أكاديمية التعلّم</strong> وأسئلة علمية تتجدد في كل تحدٍ.
+                مواجهة مباشرة على شاشة اللمس؛ أول من يختار يقفل اختيارات الطرفين وينتقل للسؤال التالي، مع أسئلة ثابتة عن <strong>مدارس أكاديمية التعلّم</strong> وأسئلة علمية تتجدد في كل تحدٍ.
             </p>
 
             <div class="players-grid">
@@ -569,7 +574,7 @@
 
             <div class="prompt-box">
                 <div class="prompt-title" id="prompt-text">جاري التحميل...</div>
-                <div class="status-msg" id="status-msg">كل لاعب يختار إجابته براحته (10 نقاط للإجابة الصحيحة)</div>
+                <div class="status-msg" id="status-msg">أول لاعب يختار يقفل اختيارات الطرفين وينتقل للسؤال التالي</div>
             </div>
 
             <div class="pads-grid">
@@ -649,17 +654,17 @@
 
         let deck = [];
         let roundOptions = { p1: [], p2: [] };
-        let answered = { p1: false, p2: false };
         let idx = 0;
         let s1 = 0;
         let s2 = 0;
         let n1 = "اللاعب الأول";
         let n2 = "اللاعب الثاني";
-        let roundAdvancing = false;
+        let roundLocked = false;
         let audioOn = true;
         let bgmTimer = null;
         let lobbyTimer = null;
         let roundTimer = null;
+        let advanceTimeout = null;
         let timeLeft = 100;
 
         function loadUsedScienceIds() {
@@ -865,17 +870,23 @@
             }, 750);
         }
 
-        function setPlayerButtonsDisabled(player, disabled) {
-            document.getElementById(`p${player}-opt-0`).disabled = disabled;
-            document.getElementById(`p${player}-opt-1`).disabled = disabled;
-            document.getElementById(`pad-box-${player}`).classList.toggle('locked-player', disabled);
+        function setAllChoicesLocked(locked) {
+            document.querySelectorAll('.ans-btn').forEach(btn => {
+                btn.disabled = locked;
+            });
+            document.getElementById('pad-box-1').classList.toggle('locked-player', locked);
+            document.getElementById('pad-box-2').classList.toggle('locked-player', locked);
+        }
+
+        function clearSelectionHighlights() {
+            document.querySelectorAll('.ans-btn').forEach(b => b.classList.remove('selected'));
         }
 
         function loadRound() {
-            roundAdvancing = false;
-            answered = { p1: false, p2: false };
-            setPlayerButtonsDisabled(1, false);
-            setPlayerButtonsDisabled(2, false);
+            clearTimeout(advanceTimeout);
+            roundLocked = false;
+            setAllChoicesLocked(false);
+            clearSelectionHighlights();
 
             const item = deck[idx];
             roundOptions = getDifferentOrdersForPlayers(item.options);
@@ -890,7 +901,7 @@
 
             document.getElementById('state-p1').textContent = "بانتظار الاختيار";
             document.getElementById('state-p2').textContent = "بانتظار الاختيار";
-            document.getElementById('status-msg').textContent = "كل لاعب يختار إجابته براحته (10 نقاط للإجابة الصحيحة)";
+            document.getElementById('status-msg').textContent = "أول لاعب يختار يقفل اختيارات الطرفين وينتقل للسؤال التالي";
             document.getElementById('status-msg').style.color = "#fde047";
 
             clearInterval(roundTimer);
@@ -898,63 +909,59 @@
             document.getElementById('timer-fill').style.width = "100%";
 
             roundTimer = setInterval(() => {
-                if (roundAdvancing) return;
+                if (roundLocked) return;
                 timeLeft -= 1.0;
                 document.getElementById('timer-fill').style.width = Math.max(0, timeLeft) + "%";
                 if (timeLeft <= 0) {
                     clearInterval(roundTimer);
-                    finishRound(item.note + " — انتهى الوقت");
+                    lockAndAdvance(item.note + " — انتهى الوقت");
                 }
             }, 100);
         }
 
         function handleChoice(player, choiceIdx) {
-            if (roundAdvancing) return;
-            const key = player === 1 ? 'p1' : 'p2';
-            if (answered[key]) return;
-
-            answered[key] = true;
-            setPlayerButtonsDisabled(player, true);
+            if (roundLocked) return;
+            roundLocked = true;
+            clearInterval(roundTimer);
+            setAllChoicesLocked(true);
 
             const item = deck[idx];
+            const playerName = player === 1 ? n1 : n2;
             const chosenText = player === 1 ? roundOptions.p1[choiceIdx] : roundOptions.p2[choiceIdx];
-            const stateEl = document.getElementById(`state-p${player}`);
+            const isCorrect = chosenText === item.correctText;
 
-            if (chosenText === item.correctText) {
-                playFx(880, 'sine', 0.2, 0.14);
+            document.getElementById(`p${player}-opt-${choiceIdx}`).classList.add('selected');
+
+            const stateEl = document.getElementById(`state-p${player}`);
+            const otherStateEl = document.getElementById(`state-p${player === 1 ? 2 : 1}`);
+            otherStateEl.textContent = "تم قفل الاختيار";
+
+            if (isCorrect) {
+                playFx(880, 'sine', 0.22, 0.16);
                 if (player === 1) s1 += 10;
                 else s2 += 10;
-                stateEl.textContent = "✅ تم تسجيل إجابة صحيحة (+10)";
+                stateEl.textContent = "✅ إجابة صحيحة (+10)";
                 stateEl.style.color = "#4ade80";
+                updateHud();
+                lockAndAdvance(`أجاب ${playerName} أولاً بشكل صحيح — ${item.note}`);
             } else {
-                playFx(220, 'sawtooth', 0.2, 0.12);
-                stateEl.textContent = "❌ تم تسجيل الإجابة";
+                playFx(220, 'sawtooth', 0.22, 0.14);
+                stateEl.textContent = "❌ إجابة خاطئة";
                 stateEl.style.color = "#fb7185";
-            }
-
-            updateHud();
-
-            if (answered.p1 && answered.p2) {
-                clearInterval(roundTimer);
-                finishRound(item.note);
+                lockAndAdvance(`اختار ${playerName} أولاً إجابة خاطئة — ${item.note}`);
             }
         }
 
-        function finishRound(summaryNote) {
-            if (roundAdvancing) return;
-            roundAdvancing = true;
-            setPlayerButtonsDisabled(1, true);
-            setPlayerButtonsDisabled(2, true);
-
+        function lockAndAdvance(summaryNote) {
             const msg = document.getElementById('status-msg');
             msg.style.color = "#38bdf8";
             msg.textContent = summaryNote;
 
-            setTimeout(() => {
+            advanceTimeout = setTimeout(() => {
                 idx++;
                 if (idx < deck.length) loadRound();
                 else finishChallenge();
-            }, 1800);
+            }, 1500);
         }
 
         function updateHud() {
@@ -978,6 +985,7 @@
         }
 
         function restartChallenge() {
+            clearTimeout(advanceTimeout);
             playFx(520, 'sine', 0.15, 0.12);
             sessionCount++;
             document.getElementById('session-badge').textContent = `تحدي #${sessionCount}`;
